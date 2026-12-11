@@ -59,9 +59,7 @@ Details: [docs/architecture.md](docs/architecture.md), [docs/models.md](docs/mod
 
 ```bash
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install eclipse-sumo
-pip install "citylearn @ git+https://github.com/M-Colley/CityLearn@feat/charger-session-dynamics"
-pip install -e ".[dev]"                                 # or ".[rl,analysis]"
+pip install -e ".[dev,citylearn]"                       # or ".[citylearn,rl,analysis]"
 mecosim info
 
 # one run (pass --replay-html to also write a self-contained HTML5 replay viewer)
@@ -90,9 +88,10 @@ python examples/two_zone_demo/run_demo.py --reference
 python examples/two_zone_demo/make_table.py examples/two_zone_demo/output
 ```
 
-CityLearn needs the external-mobility hook and, for realistic stop timing, the charger session dynamics (branch
-`feat/charger-session-dynamics`, which contains the hook) until they are released. On Windows, CityLearn's dataset
-cache can be redirected with `WIN_PD_OVERRIDE_LOCAL_APPDATA`.
+The `citylearn` extra pins the integration revision tested in CI. This revision provides the mobility hook, charger
+session dynamics, and charge SOC ceiling. On Windows, the extra pairs libsumo 1.29.0 with PyArrow 23.0 to match the
+Arrow binary interface. If your environment requires another Arrow version, run `mecosim run` with `--backend traci`.
+`WIN_PD_OVERRIDE_LOCAL_APPDATA` can redirect CityLearn's dataset cache.
 
 Python API:
 
@@ -336,8 +335,8 @@ mecosim ukri-report examples/uk_v2x_2030_demo/scenario.yaml --policy optimized -
 ## Limitations
 
 - **CARLA not run**: the integration follows CARLA's bridge source and is tested with a stub client only.
-- **CityLearn features unreleased**: requires the `feat/charger-session-dynamics` branch (external-mobility hook plus
-  session dynamics); CI installs it from git.
+- **CityLearn integration**: install the `citylearn` extra for the mobility hook, charger session dynamics, and charge
+  SOC ceiling tested in CI.
 - **Data resolution & grid outages**: hourly CityLearn datasets hold intensive values and split energies within each
   hour, while native sub-hourly CSV/Parquet datasets (e.g. 15-minute `pt_rec_*` communities in `examples/pt_rec_demo`
   and 15-second three-phase datasets) are sliced, sub-stepped or aggregated directly. Zone-level feeder import caps and

@@ -32,8 +32,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# CityLearn with the external-mobility hook. Until it is released, CI installs it from git (see .github/workflows/ci.yml).
-citylearn = ["citylearn", "pyarrow>=15"]
+# CityLearn integration/mecosim-ci with the external-mobility hook and charge ceiling.
+citylearn = [
+    "citylearn @ git+https://github.com/M-Colley/CityLearn@2e3af4b15e6fe9342e4d033e3435723c194e6fcd",
+    "pyarrow>=15; sys_platform != 'win32'",
+    # On Windows, the libsumo and PyArrow wheels must use the same Arrow ABI. Update this pair together.
+    "libsumo==1.29.0; sys_platform == 'win32'",
+    "pyarrow==23.0.*; sys_platform == 'win32'",
+]
 rl = ["gymnasium>=1.0", "pettingzoo>=1.24"]
 rllib = ["ray[rllib]>=2.9"]
 # PPO trainer of `mecosim train-env` (MIT).
@@ -43,7 +49,9 @@ analysis = ["pymoo>=0.6.1", "matplotlib>=3.7"]
 dev = [
     "pytest>=8",
     "ruff>=0.6",
-    "pyarrow>=15",
+    "pyarrow>=15; sys_platform != 'win32'",
+    "libsumo==1.29.0; sys_platform == 'win32'",
+    "pyarrow==23.0.*; sys_platform == 'win32'",
     "gymnasium>=1.0",
     "pettingzoo>=1.24",
     "mosaik-api-v3>=3.0",
@@ -59,7 +67,7 @@ Homepage = "https://github.com/M-Colley/mobility-energy-cosim"
 Issues = "https://github.com/M-Colley/mobility-energy-cosim/issues"
 
 [tool.hatch.metadata]
-# v2x-interop is installed from git until it is published on PyPI.
+# v2x-interop and the CityLearn integration are installed from git.
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
