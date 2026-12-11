@@ -90,7 +90,8 @@ python examples/two_zone_demo/make_table.py examples/two_zone_demo/output
 
 The `citylearn` extra pins the integration revision tested in CI. This revision provides the mobility hook, charger
 session dynamics, and charge SOC ceiling. On Windows, the extra pairs libsumo 1.29.0 with PyArrow 23.0 to match the
-Arrow binary interface. If your environment requires another Arrow version, run `mecosim run` with `--backend traci`.
+Arrow binary interface. Run `mecosim run` with `--backend traci` if your environment needs a different Arrow version or
+hits the [SQLite DLL conflict on Windows](https://github.com/eclipse-sumo/sumo/issues/20485).
 `WIN_PD_OVERRIDE_LOCAL_APPDATA` can redirect CityLearn's dataset cache.
 
 Python API:
