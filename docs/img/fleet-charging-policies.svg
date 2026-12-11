@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="slide-title" aria-describedby="slide-alt">
+  <title id="slide-title">Can the fleet shift charging without missing a booked ride?</title>
+  <desc id="slide-alt">Two charging policies compared on the same fleet and bookings by depot electricity peak and on-time compatible pickups.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, "Liberation Sans", sans-serif; fill: #142e2b; }
+      .title { font-size: 49px; font-weight: 700; }
+      .section { font-size: 28px; font-weight: 700; }
+      .metric { font-size: 26px; font-weight: 700; }
+      .body { font-size: 22px; }
+      .label { font-size: 22px; font-weight: 700; }
+      .small { font-size: 19px; }
+      .small-bold { font-size: 19px; font-weight: 700; }
+      .muted { fill: #455951; }
+      .accent { fill: #266348; }
+      .on-dark { fill: #ffffff; }
+      .outline { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    </style>
+    <clipPath id="map-clip"><rect x="64" y="132" width="1472" height="192" rx="12"/></clipPath>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#266348" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <g id="clock" class="outline">
+      <circle cx="12" cy="12" r="9.3"/><path d="M12 6.7v5.5l3.8 2.3"/>
+    </g>
+    <g id="connection" class="outline">
+      <rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3"/>
+      <path d="m13 6.6-4.1 5.7h5.1l-3 5.1"/>
+    </g>
+    <g id="depot" class="outline">
+      <path d="m2.2 9.3 9.8-6 9.8 6v11.2H2.2zM6.3 20.5V11h11.4v9.5M6.3 14.4h11.4M6.3 17.4h11.4"/>
+    </g>
+    <g id="pin" class="outline">
+      <path d="M19.2 9.5c0 5.1-7.2 11.4-7.2 11.4S4.8 14.6 4.8 9.5a7.2 7.2 0 0 1 14.4 0Z"/>
+      <circle cx="12" cy="9.3" r="2.3"/>
+    </g>
+    <g id="access" class="outline">
+      <circle cx="11.2" cy="4.1" r="1.5" fill="currentColor" stroke="none"/>
+      <path d="m10.7 7.2.9 6.7h5.1l2.3 4.8 2.2-1.1M11.1 9.9h5.2M8.1 11.1a5.1 5.1 0 1 0 6.7 5.8"/>
+    </g>
+    <g id="battery" class="outline">
+      <rect x="2.8" y="6.6" width="16.4" height="10.8" rx="1.6"/>
+      <path d="M21.4 10.1v3.8M6.2 12h9.8"/>
+    </g>
+    <g id="car" class="outline">
+      <path d="M3 15V9.4h3l2.2-4.1h10.4l3.3 4.1h2.6V15zM6 9.4h15.9"/>
+      <circle cx="8" cy="15.5" r="2.3" fill="#ffffff"/>
+      <circle cx="20" cy="15.5" r="2.3" fill="#ffffff"/>
+    </g>
+  </defs>
+
+  <rect width="1600" height="900" fill="#fafbf8"/>
+  <text x="64" y="80" class="title">Can the fleet shift charging without missing a booked ride?</text>
+
+  <g id="shared-scenario">
+    <text x="64" y="118" class="small-bold accent">Same fleet and bookings</text>
+    <text x="1536" y="118" class="small muted" text-anchor="end">Illustrative scenario, not study results</text>
+    <rect x="64" y="132" width="1472" height="192" rx="12" fill="#eaf0e9"/>
+    <g clip-path="url(#map-clip)" aria-hidden="true">
+      <path d="M55 132H385V324H55ZM1063 132h494v196h-494ZM622 258h170v66H622Z" fill="#e4ebe2"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M55 180H437L496 157H811L870 178H1552
+                 M54 238H469L519 243H810L864 239H1550
+                 M54 302H420L485 277H668L714 300H1550
+                 M210 119V346 M360 119V331 M519 119V245L551 277v54
+                 M671 123v210 M810 116v217 M974 109v229 M1124 115v221
+                 M1215 126v209 M1388 121v214" stroke="#d2ded4" stroke-width="17"/>
+        <path d="M55 180H437L496 157H811L870 178H1552
+                 M54 238H469L519 243H810L864 239H1550
+                 M54 302H420L485 277H668L714 300H1550
+                 M210 119V346 M360 119V331 M519 119V245L551 277v54
+                 M671 123v210 M810 116v217 M974 109v229 M1124 115v221
+                 M1215 126v209 M1388 121v214" stroke="#fbfdf9" stroke-width="13"/>
+      </g>
+    </g>
+    <rect x="64" y="132" width="1472" height="192" rx="12" fill="none" stroke="#ccd9d0" stroke-width="1.4"/>
+
+    <g id="depot-a">
+      <rect x="103" y="150" width="298" height="36" rx="5" fill="#f8fbf6"/>
+      <text x="119" y="175" class="label">A · busier connection</text>
+      <path d="M164 224H274" stroke="#455951" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <rect x="119" y="203" width="42" height="42" rx="7" fill="#ffffff" stroke="#6b8175" stroke-width="1.5"/>
+      <use href="#connection" x="128" y="212" color="#266348"/>
+      <rect x="274" y="202" width="46" height="46" rx="8" fill="#ffffff" stroke="#6b8175" stroke-width="1.5"/>
+      <use href="#depot" x="285" y="213" color="#142e2b"/>
+      <rect x="105" y="256" width="196" height="33" rx="5" fill="#f8fbf6"/>
+      <text x="119" y="279" class="small muted">Local connection A</text>
+    </g>
+    <g id="depot-b">
+      <rect x="1199" y="150" width="298" height="36" rx="5" fill="#f8fbf6"/>
+      <text x="1481" y="175" class="label" text-anchor="end">B · quieter connection</text>
+      <path d="M1326 224H1436" stroke="#455951" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <rect x="1439" y="203" width="42" height="42" rx="7" fill="#ffffff" stroke="#6b8175" stroke-width="1.5"/>
+      <use href="#connection" x="1448" y="212" color="#266348"/>
+      <rect x="1280" y="202" width="46" height="46" rx="8" fill="#ffffff" stroke="#6b8175" stroke-width="1.5"/>
+      <use href="#depot" x="1291" y="213" color="#142e2b"/>
+      <rect x="1299" y="256" width="196" height="33" rx="5" fill="#f8fbf6"/>
+      <text x="1481" y="279" class="small muted" text-anchor="end">Local connection B</text>
+    </g>
+    <g id="accessible-vehicle" transform="translate(-52 0)">
+      <rect x="460" y="241" width="376" height="58" rx="8" fill="#ffffff" stroke="#aebfb4" stroke-width="1.4"/>
+      <use href="#car" x="477" y="261" color="#142e2b"/>
+      <use href="#access" x="511" y="258" color="#266348"/>
+      <text x="545" y="277" class="small-bold">Wheelchair-accessible vehicle</text>
+    </g>
+    <g id="booked-pickup">
+      <rect x="791" y="151" width="306" height="104" rx="8" fill="#ffffff" stroke="#aebfb4" stroke-width="1.4"/>
+      <use href="#pin" x="809" y="164" color="#266348"/>
+      <text x="843" y="182" class="label">Booked pickup</text>
+      <use href="#clock" x="809" y="194" color="#266348"/>
+      <text x="843" y="212" class="small-bold">08:30 to 08:45</text>
+      <text x="843" y="239" class="small muted">Wheelchair access required</text>
+    </g>
+  </g>
+
+  <g id="charging-policies">
+    <g id="time-only">
+      <rect x="64" y="344" width="722" height="222" rx="11" fill="#ffffff" stroke="#ccd9d0" stroke-width="1.4"/>
+      <text x="88" y="384" class="section">Charge at a different time</text>
+      <text x="88" y="416" class="body muted">Keep Depot A. Shift charging where possible.</text>
+      <rect x="88" y="434" width="674" height="67" rx="6" fill="#edf4ed"/>
+      <use href="#clock" x="105" y="455" color="#266348"/>
+      <text x="139" y="474" class="small-bold">Planned slot at A</text>
+      <path d="M310 467h83" stroke="#266348" stroke-width="2.5" marker-end="url(#arrow)"/>
+      <use href="#clock" x="418" y="455" color="#266348"/>
+      <text x="453" y="474" class="small-bold">Quieter slot at A</text>
+      <use href="#clock" x="88" y="522" color="#266348"/>
+      <text x="120" y="540" class="small">Pickup 08:30 to 08:45</text>
+      <use href="#battery" x="362" y="522" color="#266348"/>
+      <text x="393" y="540" class="small">End-of-day battery target ≥ 80%</text>
+    </g>
+
+    <g id="time-or-place">
+      <rect x="814" y="344" width="722" height="222" rx="11" fill="#ffffff" stroke="#ccd9d0" stroke-width="1.4"/>
+      <text x="838" y="384" class="section">Charge at a different time or place</text>
+      <text x="838" y="416" class="body muted">Choose a charging time at Depot A or B.</text>
+      <rect x="838" y="434" width="674" height="67" rx="6" fill="#edf4ed"/>
+      <text x="1034" y="456" class="small muted" text-anchor="middle">Extra travel via B</text>
+      <text x="854" y="479" class="small-bold">Depot A</text>
+      <path d="M940 472h178" fill="none" stroke="#266348" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+      <text x="1132" y="479" class="small-bold">Depot B</text>
+      <path d="M1218 472h94" fill="none" stroke="#266348" stroke-width="2.5" marker-end="url(#arrow)"/>
+      <use href="#pin" x="1325" y="460" color="#266348"/>
+      <text x="1355" y="479" class="small-bold">Booked pickup</text>
+      <use href="#clock" x="838" y="522" color="#266348"/>
+      <text x="870" y="540" class="small">Pickup 08:30 to 08:45</text>
+      <use href="#battery" x="1112" y="522" color="#266348"/>
+      <text x="1143" y="540" class="small">End-of-day battery target ≥ 80%</text>
+    </g>
+  </g>
+
+  <g id="comparison-outputs">
+    <path d="M64 588H786M814 588h722" stroke="#9caf9f" stroke-width="1.4"/>
+    <g id="depot-power">
+      <text x="64" y="621" class="metric">Peak electricity demand at each depot (kW)</text>
+      <text x="490" y="661" class="small-bold" text-anchor="middle">Depot A</text>
+      <text x="682" y="661" class="small-bold" text-anchor="middle">Depot B</text>
+      <path d="M64 670H786M64 709H786" stroke="#dce5de" stroke-width="1.2"/>
+      <text x="64" y="698" class="small">Time only</text>
+      <text x="64" y="737" class="small">Time or place</text>
+      <g fill="none" stroke="#6e8375" stroke-width="1.5" stroke-linecap="round">
+        <path id="time-peak-a" d="M453 698h74"/><path id="time-peak-b" d="M645 698h74"/>
+        <path id="place-peak-a" d="M453 737h74"/><path id="place-peak-b" d="M645 737h74"/>
+      </g>
+    </g>
+    <g id="booked-service">
+      <text x="814" y="621" class="metric">Compatible pickups in the booked window</text>
+      <text x="814" y="651" class="body muted">/ all eligible bookings</text>
+      <path d="M814 670H1536M814 709H1536" stroke="#dce5de" stroke-width="1.2"/>
+      <text x="814" y="698" class="small">Time only</text>
+      <text x="814" y="737" class="small">Time or place</text>
+      <g fill="none" stroke="#6e8375" stroke-width="1.5" stroke-linecap="round">
+        <path id="time-pickups" d="M1208 698h72"/><path id="time-bookings" d="M1320 698h72"/>
+        <path id="place-pickups" d="M1208 737h72"/><path id="place-bookings" d="M1320 737h72"/>
+      </g>
+      <text x="1300" y="698" class="small" text-anchor="middle">/</text>
+      <text x="1300" y="737" class="small" text-anchor="middle">/</text>
+      <text x="814" y="768" class="small muted">Late or missed pickups count against either option.</text>
+    </g>
+  </g>
+
+  <g id="ride-callout">
+    <rect x="64" y="796" width="1472" height="54" rx="8" fill="#20483a"/>
+    <use href="#access" x="88" y="811" color="#ffffff"/>
+    <text x="125" y="830" class="label on-dark">A quieter depot only helps if the right vehicle can still make the ride.</text>
+  </g>
+  <text x="64" y="878" class="small muted">No vehicle-to-grid export</text>
+</svg>
