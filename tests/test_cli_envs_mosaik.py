@@ -72,7 +72,9 @@ def test_cli_run_serializes_unavailable_metrics_as_null(tmp_path: Path, capsys: 
 
     assert main(["run", str(scenario), "--out", str(out), "--backend", "traci"]) == 0
 
-    summary = json.loads(capsys.readouterr().out.split("\noutputs: ", 1)[0])
+    # TraCI can print a connection retry before the run summary.
+    summary_text = capsys.readouterr().out.split("\noutputs: ", 1)[0]
+    summary = json.loads(summary_text[summary_text.index("{") :])
     metrics = json.loads((out / "metrics.json").read_text(encoding="utf-8"))["metrics"]
     assert summary["mean_person_wait_s"] is None
     assert metrics["mean_person_wait_s"] is None
