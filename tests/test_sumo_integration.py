@@ -8,7 +8,11 @@ stock SUMO drops stops left after the last drop-off.
 
 from __future__ import annotations
 
+import subprocess
+import sys
+from importlib.util import find_spec
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -42,6 +46,34 @@ def test_scenario_build_and_all_policies_run(tmp_path: Path) -> None:
         for s in res.sessions:
             if s.status == SessionStatus.DONE and s.direction == "discharge":
                 assert -s.measured_terminal_kwh == pytest.approx(s.delivered_kwh_planned, rel=1e-6)
+
+
+@pytest.mark.skipif(sys.platform != "win32" or find_spec("pyarrow") is None, reason="Windows Arrow wheel interaction")
+def test_native_sumo_and_parquet_in_one_process(tmp_path: Path) -> None:
+    built = tiny_built(tmp_path)
+    script = dedent("""
+        import sys
+        from mecosim.adapters.sumo.connection import SumoConnectionConfig, open_connection
+
+        connection = open_connection(SumoConnectionConfig(args=['-c', sys.argv[1]]))
+        try:
+            import pyarrow as pa
+            import pyarrow.dataset as ds
+            import pyarrow.parquet as pq
+
+            load = pa.table({'demand_kw': [1.5, 2.0]})
+            pq.write_table(load, sys.argv[2])
+            assert ds.dataset(sys.argv[2], format='parquet').to_table().equals(load)
+        finally:
+            connection.close()
+    """)
+    child = subprocess.run(
+        [sys.executable, "-c", script, str(built.sumocfg), str(tmp_path / "load.parquet")],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert child.returncode == 0, child.stderr
 
 
 def test_idle_taxi_energy_stop_ends_at_planned_time(tmp_path: Path) -> None:

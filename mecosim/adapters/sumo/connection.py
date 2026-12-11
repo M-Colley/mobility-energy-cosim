@@ -8,6 +8,7 @@ import shutil
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from importlib.util import find_spec
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Literal
@@ -138,6 +139,9 @@ def open_connection(cfg: SumoConnectionConfig) -> SumoConnection:
     if backend == "libsumo":
         if _LIBSUMO_ACTIVE:
             raise RuntimeError("libsumo supports one simulation per process; use backend='traci' for more")
+        if sys.platform == "win32" and find_spec("pyarrow") is not None:
+            # Load the optional Arrow dataset DLLs before libsumo loads its bundled Arrow DLLs.
+            importlib.import_module("pyarrow.dataset")
         libsumo: ModuleType = importlib.import_module("libsumo")
         libsumo.start([sumo_binary("sumo")] + list(cfg.args))
         _LIBSUMO_ACTIVE = True
