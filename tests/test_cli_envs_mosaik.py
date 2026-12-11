@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -62,6 +63,22 @@ def test_cli_run_and_sweep(tmp_path: Path) -> None:
     assert len(pd.read_csv(out / "pareto.csv")) >= 1
     assert len(pd.read_csv(out / "epsilon.csv")) == 2
     assert (out / "pareto.png").stat().st_size > 10_000
+
+
+def test_cli_run_serializes_unavailable_metrics_as_null(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    scenario = tmp_path / "scenario.yaml"
+    tiny_spec(**{"simulation.duration_s": 60, "simulation.profile": "train"}).to_yaml(scenario)
+    out = tmp_path / "run"
+
+    assert main(["run", str(scenario), "--out", str(out), "--backend", "traci"]) == 0
+
+    # TraCI can print a connection retry before the run summary.
+    summary_text = capsys.readouterr().out.split("\noutputs: ", 1)[0]
+    summary = json.loads(summary_text[summary_text.index("{") :])
+    metrics = json.loads((out / "metrics.json").read_text(encoding="utf-8"))["metrics"]
+    assert summary["mean_person_wait_s"] is None
+    assert metrics["mean_person_wait_s"] is None
+    assert summary["throughput_trips_per_h"] == metrics["throughput_trips_per_h"]
 
 
 def test_gymnasium_env(tmp_path: Path) -> None:

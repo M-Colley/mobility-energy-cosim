@@ -6,7 +6,9 @@ import importlib
 import os
 import shutil
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass, field
+from importlib.util import find_spec
 from pathlib import Path
 from types import ModuleType
 from typing import Any, Literal
@@ -16,26 +18,35 @@ __all__ = ["SumoConnectionConfig", "sumo_home", "sumo_binary", "sumo_tool", "ope
 _LIBSUMO_ACTIVE = False
 
 
-def sumo_home() -> Path:
-    """Return ``SUMO_HOME``; the ``eclipse-sumo`` wheel sets it on import."""
-    try:
-        import sumo  # noqa: F401  (sets SUMO_HOME when missing)
-    except ImportError:  # pragma: no cover - SUMO installed system-wide instead
-        pass
+def _sumo_roots() -> Iterator[Path]:
     home = os.environ.get("SUMO_HOME")
-    if not home:
-        raise RuntimeError(
-            "SUMO_HOME is not set and the eclipse-sumo package is not installed (pip install eclipse-sumo)"
-        )
-    return Path(home)
+    try:
+        import sumo
+    except ImportError:
+        wheel_home = None
+    else:
+        wheel_home = getattr(sumo, "SUMO_HOME", None)
+    if home:
+        yield Path(home)
+    if wheel_home and wheel_home != home:
+        yield Path(wheel_home)
+
+
+def sumo_home() -> Path:
+    """Return the configured SUMO directory or the installed wheel's directory."""
+    for root in _sumo_roots():
+        if root.is_dir():
+            return root
+    raise RuntimeError("Set SUMO_HOME to a SUMO installation directory or install eclipse-sumo")
 
 
 def sumo_binary(name: str = "sumo") -> str:
     """Absolute path of a SUMO executable (``sumo``, ``sumo-gui``, ``netgenerate`` ...)."""
     exe = name + (".exe" if sys.platform == "win32" else "")
-    candidate = sumo_home() / "bin" / exe
-    if candidate.exists():
-        return str(candidate)
+    for root in _sumo_roots():
+        candidate = root / "bin" / exe
+        if candidate.is_file():
+            return str(candidate)
     found = shutil.which(name)
     if found:
         return found
@@ -43,11 +54,12 @@ def sumo_binary(name: str = "sumo") -> str:
 
 
 def sumo_tool(relative: str) -> Path:
-    """Path of a script under ``$SUMO_HOME/tools`` (e.g. ``randomTrips.py``)."""
-    path = sumo_home() / "tools" / relative
-    if not path.exists():
-        raise FileNotFoundError(path)
-    return path
+    """Find a tool script in the configured SUMO directory or the installed wheel."""
+    for root in _sumo_roots():
+        candidate = root / "tools" / relative
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(f"SUMO tool {relative!r} not found")
 
 
 @dataclass
@@ -127,6 +139,9 @@ def open_connection(cfg: SumoConnectionConfig) -> SumoConnection:
     if backend == "libsumo":
         if _LIBSUMO_ACTIVE:
             raise RuntimeError("libsumo supports one simulation per process; use backend='traci' for more")
+        if sys.platform == "win32" and find_spec("pyarrow") is not None:
+            # Load the optional Arrow dataset DLLs before libsumo loads its bundled Arrow DLLs.
+            importlib.import_module("pyarrow.dataset")
         libsumo: ModuleType = importlib.import_module("libsumo")
         libsumo.start([sumo_binary("sumo")] + list(cfg.args))
         _LIBSUMO_ACTIVE = True

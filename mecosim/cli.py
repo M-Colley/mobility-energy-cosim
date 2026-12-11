@@ -61,7 +61,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
         "fleet_energy_change_kwh",
         "welfare",
     ]
-    print(json.dumps({k: res.metrics.get(k) for k in keys if k in res.metrics}, indent=2))
+    metrics = res.metrics_for_json()
+    print(json.dumps({key: metrics[key] for key in keys if key in metrics}, indent=2, allow_nan=False))
     print(f"outputs: {res.output_dir}")
     return 0
 

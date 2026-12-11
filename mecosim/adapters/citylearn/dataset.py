@@ -196,6 +196,8 @@ def resample_window(
     n_out_rows = row_count * k_sub if mode_kind == "sub" else row_count // m_agg
     new["root_directory"] = str(out)
     new["seconds_per_time_step"] = target_step
+    # Calendar fields can repeat within a source interval. Declare the generated row cadence explicitly.
+    new["dataset_seconds_per_time_step"] = target_step
     new["simulation_start_time_step"] = 0
     new["simulation_end_time_step"] = max(1, n_out_rows - 1)
     new["episode_time_steps"] = None

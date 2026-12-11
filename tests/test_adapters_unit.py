@@ -4,7 +4,9 @@ detection, native V2G detection, CARLA bridge command."""
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -14,6 +16,7 @@ from mecosim.adapters.carla import CARLA_ID_PREFIX, CarlaBridgeConfig, bridge_co
 from mecosim.adapters.citylearn.dataset import resample_window
 from mecosim.adapters.citylearn.schema import assign_buildings, patch_schema
 from mecosim.adapters.sumo.capabilities import detect_capabilities, parse_version
+from mecosim.adapters.sumo.connection import sumo_binary, sumo_home, sumo_tool
 from mecosim.adapters.sumo.federate import NATIVE_V2G_VAR, SumoFederate, SumoFederateConfig
 from mecosim.core.entities import Hub, VehicleSpec, Zone
 
@@ -138,6 +141,32 @@ class FakeApi:
 
     def getVersion(self) -> tuple[int, str]:
         return (21, "SUMO v1_28_0+0656-c9253f0c1d3")
+
+
+def test_sumo_lookup_recovers_from_stale_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    configured = tmp_path / "configured"
+    wheel = tmp_path / "wheel"
+    binary = "netgenerate.exe" if sys.platform == "win32" else "netgenerate"
+    paths = (Path("bin") / binary, Path("tools") / "randomTrips.py")
+    monkeypatch.setenv("SUMO_HOME", str(configured))
+    monkeypatch.setitem(sys.modules, "sumo", SimpleNamespace(SUMO_HOME=str(wheel)))
+    for relative in paths:
+        path = wheel / relative
+        path.parent.mkdir(parents=True)
+        path.touch()
+
+    assert sumo_home() == wheel
+    assert sumo_binary("netgenerate") == str(wheel / paths[0])
+    assert sumo_tool("randomTrips.py") == wheel / paths[1]
+
+    for relative in paths:
+        path = configured / relative
+        path.parent.mkdir(parents=True)
+        path.touch()
+
+    assert sumo_home() == configured
+    assert sumo_binary("netgenerate") == str(configured / paths[0])
+    assert sumo_tool("randomTrips.py") == configured / paths[1]
 
 
 def test_capabilities_and_native_v2g_detection() -> None:

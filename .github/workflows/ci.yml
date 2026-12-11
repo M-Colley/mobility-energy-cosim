@@ -8,11 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # CityLearn integration branch with external-mobility hook, charger session dynamics, charge SOC ceiling & outage KPIs.
-  # Replace by "citylearn>=X.Y" once released.
-  CITYLEARN_SPEC: "citylearn @ git+https://github.com/M-Colley/CityLearn@integration/mecosim-ci"
-
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -46,12 +41,15 @@ jobs:
       - name: Install (SUMO from the eclipse-sumo wheel, CPU-only torch for CityLearn)
         run: |
           python -m pip install --upgrade pip
-          pip install eclipse-sumo
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install "${{ env.CITYLEARN_SPEC }}"
-          pip install -e ".[dev]"
+          pip install -e ".[dev,citylearn]"
         shell: bash
       - name: Versions
         run: mecosim info
+      # On Windows Python 3.10, load SUMO before test collection imports CityLearn and SQLite.
+      - name: Tests with native SUMO on Windows Python 3.10
+        if: runner.os == 'Windows' && matrix.python == '3.10'
+        run: python -c "import pyarrow.dataset, libsumo; import pytest; raise SystemExit(pytest.main(['-q', '-ra']))"
       - name: Tests
+        if: runner.os != 'Windows' || matrix.python != '3.10'
         run: pytest -q -ra

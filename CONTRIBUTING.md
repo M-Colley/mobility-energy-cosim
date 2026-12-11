@@ -6,14 +6,12 @@ Thanks for helping. mecosim is research software; correctness and traceability m
 
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install eclipse-sumo
-pip install "citylearn @ git+https://github.com/M-Colley/CityLearn@feat/charger-session-dynamics"  # optional
-pip install -e ".[dev]"
+pip install -e ".[dev,citylearn]"
 pytest -q
 ruff check . && ruff format --check .
 ```
 
-Tests that need CityLearn are skipped when it is not installed. SUMO tests use the `eclipse-sumo` wheel.
+Install `.[dev]` to skip tests that require CityLearn. SUMO tests use the `eclipse-sumo` wheel.
 
 ## Rules
 
