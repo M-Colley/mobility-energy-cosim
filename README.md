@@ -333,6 +333,14 @@ generate a full multi-seasonal evidence pack and interactive HTML5 explorer with
 mecosim ukri-report examples/uk_v2x_2030_demo/scenario.yaml --policy optimized --out output/ukri_2030
 ```
 
+## Booked ride charging comparison
+
+The pickup window and battery target are illustrative. A runnable comparison requires booked pickup windows and vehicle compatibility in the dispatch model.
+
+![Two charging policies compared on the same fleet and bookings by depot electricity peak and on-time compatible pickups.](docs/img/fleet-charging-policies.png)
+
+[Editable SVG](docs/img/fleet-charging-policies.svg)
+
 ## Limitations
 
 - **CARLA not run**: the integration follows CARLA's bridge source and is tested with a stub client only.
