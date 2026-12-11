@@ -82,6 +82,10 @@ class RunResult:
     params: dict[str, Any] = field(default_factory=dict)
     frames: list[dict[str, Any]] = field(default_factory=list)
 
+    def metrics_for_json(self) -> dict[str, float | None]:
+        """Return numeric metrics with unavailable values represented as JSON null."""
+        return {key: value if math.isfinite(value) else None for key, value in self.metrics.items()}
+
     def sessions_frame(self) -> pd.DataFrame:
         rows = []
         for s in self.sessions:
@@ -314,7 +318,7 @@ def run_scenario(
     )
     if write:
         with open(out / "metrics.json", "w", encoding="utf-8") as fh:
-            json.dump({"params": result.params, "metrics": metrics}, fh, indent=2, default=float)
+            json.dump({"params": result.params, "metrics": result.metrics_for_json()}, fh, indent=2, default=float)
         if hasattr(energy, "report_bundle") and callable(energy.report_bundle):
             (out / "uk_v2x_bundle.json").write_text(
                 json.dumps(energy.report_bundle(), indent=2, default=float), encoding="utf-8"
