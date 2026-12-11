@@ -90,8 +90,10 @@ def test_resample_window_supports_native_substep_and_aggregation_with_parquet(tm
     out_sub = resample_window(schema, root, tmp_path / "sub", seconds_per_time_step=300, start_step=0, n_source_steps=4)
     df_sub = pd.read_parquet(Path(out_sub["root_directory"]) / out_sub["buildings"]["B1"]["energy_simulation"])
     assert len(df_sub) == 12
-    assert df_sub["non_shiftable_load"].sum() == pytest.approx(df["non_shiftable_load"].sum())
-    assert df_sub["solar_generation"].sum() == pytest.approx(df["solar_generation"].sum())
+    assert out_sub["dataset_seconds_per_time_step"] == 300
+    for col in ("non_shiftable_load", "solar_generation"):
+        assert df_sub[col].to_numpy().reshape(-1, 3).sum(axis=1) == pytest.approx(df[col].to_numpy())
+    assert df_sub["outdoor_dry_bulb_temperature"].tolist() == [28.0] * 3 + [29.0] * 3 + [30.0] * 3 + [31.0] * 3
 
     # 3. Aggregation 900 s -> 1800 s (m = 2) sums energy and averages temperature
     out_agg = resample_window(
@@ -104,10 +106,9 @@ def test_resample_window_supports_native_substep_and_aggregation_with_parquet(tm
 
 
 @pytest.mark.citylearn
-def test_pt_rec_15_and_outage_demo_specs_load_and_build_citylearn_driver(tmp_path: Path) -> None:
+def test_outage_demo_builds_citylearn_driver(tmp_path: Path) -> None:
     pytest.importorskip("citylearn.mobility")
     from mecosim.adapters.citylearn import citylearn_driver
-    from mecosim.core.protocols import ChargerTarget
     from mecosim.scenarios.build import build_scenario
 
     outage_spec = ScenarioSpec.from_yaml("examples/outage_relief_demo/scenario.yaml").with_overrides(
@@ -121,11 +122,20 @@ def test_pt_rec_15_and_outage_demo_specs_load_and_build_citylearn_driver(tmp_pat
     drv_out.reset(None)
     assert drv_out.backend.zone_state("east", 2, 3).outage is True
 
+
+@pytest.mark.citylearn
+@pytest.mark.parametrize("step_s", [300, 900])
+def test_pt_rec_15_citylearn_driver_handles_resampled_and_native_steps(tmp_path: Path, step_s: int) -> None:
+    pytest.importorskip("citylearn.mobility")
+    from mecosim.adapters.citylearn import citylearn_driver
+    from mecosim.scenarios.build import build_scenario
+
     rec_spec = ScenarioSpec.from_yaml("examples/pt_rec_demo/scenario.yaml").with_overrides(
-        {"simulation.duration_s": 900, "simulation.master_step_s": 900}
+        {"simulation.duration_s": 900, "simulation.master_step_s": step_s}
     )
     built_rec = build_scenario(rec_spec, tmp_path / "rec_scen")
     drv_rec = citylearn_driver(built_rec, horizon_s=900.0)
+    assert all(b.time_step_ratio == 1.0 for b in drv_rec.env.buildings)
     cid = built_rec.hubs["rec_west_hub"].charger_ids[0]
     ev_id = next(iter(built_rec.fleet.values())).energy_id
 
@@ -134,11 +144,11 @@ def test_pt_rec_15_and_outage_demo_specs_load_and_build_citylearn_driver(tmp_pat
             self.backend = backend
 
         def reset(self, env):
-            self.backend.connect(cid, ev_id, soc=0.5, connected_seconds=900.0, charge_soc_ceiling=0.9)
+            self.backend.connect(cid, ev_id, soc=0.5, connected_seconds=step_s, charge_soc_ceiling=0.9)
 
         def update(self, env, t):
             pass
 
     drv_rec.reset(_StubProvider())
-    drv_rec.step({cid: ChargerTarget(2.0, 900.0, 8.0, "s_rec", use_setpoint=True)})
+    drv_rec.step({cid: ChargerTarget(8.0 * step_s / 3600.0, step_s, 8.0, "s_rec", use_setpoint=True)})
     assert drv_rec.backend.vehicle_soc(ev_id) > 0.505
