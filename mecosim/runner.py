@@ -190,7 +190,7 @@ def make_orchestrator(
             connection=conn,
             step_length_s=sim.mobility_step_s,
             output_dir=output_dir,
-            routing_vtype="av_taxi",
+            routing_vtype="av_routing" if sim.isolate_routing else "av_taxi",
             mode=sim.mode,
             state_file=output_dir / "warm_state.sbx" if opts.get("rewind_on_reset") and sim.warmup_s > 0 else None,
             speed_field=_speed_field(built),

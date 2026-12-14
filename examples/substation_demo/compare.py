@@ -13,11 +13,15 @@ from mecosim.scenarios.build import build_scenario
 from mecosim.scenarios.spec import ScenarioSpec
 
 
-def compare(out: Path, *, citylearn: bool = False, backend: str = "libsumo") -> pd.DataFrame:
+def compare(
+    out: Path, *, citylearn: bool = False, backend: str = "libsumo", unconstrained: bool = False
+) -> pd.DataFrame:
     """Run both arms against one generated scenario and save per-request outcomes and grid KPIs."""
     spec = ScenarioSpec.from_yaml(Path(__file__).with_name("scenario.yaml"))
     if citylearn:
         spec = spec.with_overrides({"energy.backend": "citylearn"})
+    if unconstrained:
+        spec = spec.with_overrides({"energy.outages": []})
     built = build_scenario(spec, out / "scenario")
     # Assumed mobility requirements, indexed by passenger ID in the shared input file.
     access = {"accessible_vehicles": ["wav_0"], "accessible_requests": ["p3", "p6", "p9"]}
@@ -64,5 +68,6 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, default=Path("output/substation"))
     parser.add_argument("--citylearn", action="store_true", help="Use CityLearn building demand")
     parser.add_argument("--backend", choices=("libsumo", "traci"), default="libsumo")
+    parser.add_argument("--unconstrained", action="store_true", help="Remove both substation limits for a control run")
     args = parser.parse_args()
-    print(compare(args.out, citylearn=args.citylearn, backend=args.backend).to_string(index=False))
+    print(compare(**vars(args)).to_string(index=False))

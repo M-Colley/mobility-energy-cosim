@@ -132,6 +132,8 @@ class SimulationSpec(_Model):
     mobility_step_s: float = 1.0
     start_hour: float = 10.0
     decision_period_s: float | None = None
+    #: Use a dedicated vehicle type with fixed speed for SUMO route queries in paired experiments.
+    isolate_routing: bool = False
     #: ``"eval"`` writes SUMO's tripinfo/statistics/stop outputs and log (needed by ``mobility_metrics``); ``"train"``
     #: switches them off and adds safe speed options (see ``BuiltScenario.sumo_args``).
     profile: Literal["eval", "train"] = "eval"

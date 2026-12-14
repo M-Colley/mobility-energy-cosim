@@ -203,6 +203,10 @@ def build_scenario(spec: ScenarioSpec, out_dir: str | Path) -> BuiltScenario:
     hub_list = list(hubs.values())
     vtypes_xml: list[str] = []
     vehicles: list[str] = []
+    if sim.isolate_routing:
+        # SUMO creates a temporary vehicle for each findRoute call. A random speed factor here
+        # can change traffic even when two policies ultimately issue identical commands.
+        vtypes_xml.append('  <vType id="av_routing" vClass="taxi" speedDev="0"/>')
 
     if spec.fleet_archetypes:
         # Always include a baseline "av_taxi" vType for routing_vtype compatibility

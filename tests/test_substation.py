@@ -113,3 +113,15 @@ def test_paired_substation_runs(tmp_path: Path, citylearn: bool) -> None:
         pickups = pd.read_csv(tmp_path / arm / "pickups.csv")
         accessible = pickups[pickups.requires_accessible]
         assert set(accessible.vehicle_id.dropna()) <= {"wav_0"}
+
+
+@pytest.mark.sumo
+def test_extra_route_queries_do_not_change_unconstrained_pickups(tmp_path: Path) -> None:
+    comparison = compare(tmp_path, unconstrained=True)
+    for arm in ("fixed", "flexible"):
+        assert pd.read_csv(tmp_path / arm / "sessions.csv").iloc[0].hub_id == "home"
+    pd.testing.assert_frame_equal(
+        pd.read_csv(tmp_path / "fixed" / "pickups.csv"),
+        pd.read_csv(tmp_path / "flexible" / "pickups.csv"),
+    )
+    assert comparison.driving_energy_kwh.nunique() == 1

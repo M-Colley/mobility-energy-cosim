@@ -5,6 +5,7 @@ simulation:
   duration_s: 3600
   master_step_s: 60
   decision_period_s: 15
+  isolate_routing: true
   start_hour: 12
 network: {grid_number: 4, grid_length_m: 200}
 zones:
