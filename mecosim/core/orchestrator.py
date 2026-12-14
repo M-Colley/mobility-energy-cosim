@@ -108,6 +108,7 @@ class OrchestratorConfig:
     energy_transfer: Literal["energy_model", "sumo_native"] = "energy_model"
     rewind_on_reset: bool = False
     decision_mode: Literal["fixed", "event"] = "fixed"
+    enforce_import_limits: bool = False
 
     @property
     def horizon_steps(self) -> int:
@@ -871,6 +872,8 @@ class Orchestrator:
         for sess in list(self.sessions.values()):
             if sess.status == SessionStatus.DONE and self._vehicle_session.get(sess.vehicle_id) == sess.id:
                 self._release(sess)
+        if self.config.enforce_import_limits or getattr(self.policy, "enforce_import_limits", False):
+            self._limit_charging(targets, t, start)
         self._targets = targets
         self._connected_last = {cid: tgt.session_id for cid, tgt in targets.items()}
         self._soc_ref = {
@@ -879,6 +882,36 @@ class Orchestrator:
             )
             for sid in self._connected_last.values()
         }
+
+    def _limit_charging(self, targets: dict[str, ChargerTarget], step: int, start_s: float) -> None:
+        """Share each zone's forecast headroom across simultaneous positive charger commands.
+
+        Use step-average energy requests, or nominal setpoints when the energy model owns the ramps.
+        Discharges cannot fund charging until settled.
+        Keep the planned end of each stop so the next dispatch observes the realised battery state.
+        """
+        by_zone: dict[str, list[str]] = {}
+        for cid, target in targets.items():
+            if target.setpoint_kw > 0:
+                hub = self.hubs[self.sessions[target.session_id].hub_id]
+                by_zone.setdefault(hub.zone, []).append(cid)
+        for zone, chargers in by_zone.items():
+            budget = self._require_backend().zone_state(zone, step, 1).import_headroom_kw
+            requested = sum(
+                targets[cid].setpoint_kw
+                if targets[cid].use_setpoint
+                else targets[cid].energy_kwh * 3600.0 / self.clock.master_step_s
+                for cid in chargers
+            )
+            if requested <= budget:
+                continue
+            share = budget / requested
+            for cid in chargers:
+                target = targets[cid]
+                targets[cid] = replace(
+                    target, energy_kwh=target.energy_kwh * share, setpoint_kw=target.setpoint_kw * share
+                )
+            self.log.add("charging_limited", start_s, zone=zone, requested_kw=requested, allowed_kw=budget)
 
     def _reconcile(self) -> None:
         """Add the energy model's battery energy of the finished interval to the mobility simulator's battery."""

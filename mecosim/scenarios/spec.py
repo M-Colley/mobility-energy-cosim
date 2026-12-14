@@ -115,6 +115,8 @@ class DemandSpec(_Model):
     ride_period_s: float = 90.0
     ride_min_distance_m: float = 600.0
     max_passenger_delay_s: float = 600.0
+    #: Keep trips still in progress when checking pickup times at the end of an evaluation.
+    write_unfinished: bool = False
     background_period_s: float | None = 8.0
     background_fringe_factor: float = 5.0
     #: ``"full"`` inserts the background vehicles. ``"speed_field"`` inserts none and imposes the per-edge mean speeds
@@ -188,16 +190,14 @@ class OutageWindow(_Model):
     """Scheduled grid import limit or islanded outage (`max_import_kw=0`) on a zone (`'*'` = all zones)."""
 
     zone: str = "*"
-    start_s: float = 0.0
-    end_s: float = 3600.0
-    max_import_kw: float = 0.0
+    start_s: float = Field(default=0.0, allow_inf_nan=False)
+    end_s: float = Field(default=3600.0, allow_inf_nan=False)
+    max_import_kw: float = Field(default=0.0, ge=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def _validate_window(self) -> OutageWindow:
         if self.end_s <= self.start_s:
             raise ValueError("outage end_s must be > start_s")
-        if self.max_import_kw < 0:
-            raise ValueError("max_import_kw must be >= 0")
         return self
 
 
@@ -213,6 +213,8 @@ class EnergySpec(_Model):
     transfer: Literal["energy_model", "sumo_native"] = "energy_model"
     #: Scheduled feeder limits / grid outages (`max_import_kw=0` islands the zone microgrid).
     outages: list[OutageWindow] = Field(default_factory=list)
+    #: Share each zone's available import capacity among chargers before the energy transfer.
+    enforce_import_limits: bool = False
 
 
 class SessionSpec(_Model):

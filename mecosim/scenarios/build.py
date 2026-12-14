@@ -60,6 +60,8 @@ class BuiltScenario:
                 "--log",
                 str(out / "sumo.log"),
             ]
+            if self.spec.demand.write_unfinished:
+                args += ["--tripinfo-output.write-unfinished", "true"]
         if sim.mode == "meso":
             args.append("--mesosim")
         return args + list(extra or [])

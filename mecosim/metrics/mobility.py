@@ -52,6 +52,7 @@ def parse_tripinfo(path: str | Path) -> tuple[list[dict[str, float | str]], list
                     "waitingTime": _f(el.waitingTime),
                     "timeLoss": _f(el.timeLoss),
                     "rides": len(rides),
+                    "ride_arrival": _f(rides[-1].arrival) if rides else math.nan,
                     "ride_duration": sum(_f(r.duration, 0.0) for r in rides),
                     "ride_wait": sum(_f(r.waitingTime, 0.0) for r in rides),
                     "ride_length": sum(_f(r.routeLength, 0.0) for r in rides),
@@ -146,9 +147,12 @@ def mobility_metrics(
     bg = [
         v
         for v in vehicles
-        if str(v["id"]).startswith(background_prefix) and v["id"] not in fleet and _f(v["depart"], 0.0) >= begin_s
+        if str(v["id"]).startswith(background_prefix)
+        and v["id"] not in fleet
+        and _f(v["depart"], 0.0) >= begin_s
+        and _f(v["arrival"]) >= 0
     ]
-    done_persons = [p for p in persons if _f(p["duration"]) >= 0 and p["rides"]]
+    done_persons = [p for p in persons if _f(p["duration"]) >= 0 and p["rides"] and _f(p["ride_arrival"]) >= 0]
     m: dict[str, float] = {
         "persons_completed": float(len(done_persons)),
         "throughput_trips_per_h": len(done_persons) / hours,

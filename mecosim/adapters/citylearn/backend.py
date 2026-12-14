@@ -18,6 +18,7 @@ from typing import Any, Literal
 import numpy as np
 
 from mecosim.core.protocols import ChargerTarget, ZoneState
+from mecosim.energy.import_metrics import IMPORT_TOLERANCE_KW, ZoneImportMetrics
 
 __all__ = ["CityLearnBackend", "CityLearnDriver", "ForecastOptions"]
 
@@ -190,15 +191,19 @@ class CityLearnBackend:
         h = self.step_seconds / 3600.0
         load, pv = self._zone_load[zone_id], self._zone_pv[zone_id]
         caps = self.zone_import_caps_kw.get(zone_id)
-        deficits, surpluses = [], []
+        deficits, surpluses, headroom = [], [], []
+        n = max(1, horizon)
         any_outage = False
-        for k in range(step, step + max(1, horizon)):
+        for k in range(step, step + n):
             net = self._at(load, k) - self._at(pv, k)
             deficits.append(max(0.0, net))
             surpluses.append(max(0.0, -net))
             if caps is not None:
                 cap_k = self._at(caps, k)
-                if cap_k <= 1e-9 or (math.isfinite(cap_k) and max(0.0, net) / h > cap_k + 1e-9):
+                finite_cap = math.isfinite(cap_k)
+                net_kw = net / h
+                headroom.append(max(0.0, cap_k - net_kw) if finite_cap else math.inf)
+                if cap_k <= 1e-9 or (finite_cap and max(0.0, net_kw) > cap_k + 1e-9):
                     any_outage = True
         net0 = self._at(load, step) - self._at(pv, step)
         cap0 = self._at(caps, step) if caps is not None else math.inf
@@ -213,6 +218,7 @@ class CityLearnBackend:
             price_per_kwh=self._at(self._price, step),
             outage=bool(cap0 <= 1e-9 or any_outage),
             max_import_kw=cap0,
+            import_headroom_forecast_kw=tuple(headroom) if caps is not None else (math.inf,) * n,
         )
 
     # ------------------------------------------------------------------------------------------- efficiency
@@ -351,18 +357,26 @@ class CityLearnDriver:
                     zone_ev += np.asarray(c.electricity_consumption, dtype=float)[:n]
             raw_zimp = np.clip(zone_net, 0.0, None)
             raw_zexp = np.clip(-zone_net, 0.0, None)
+            zimp, zexp = raw_zimp, raw_zexp
+            metrics = ZoneImportMetrics(peak_raw_import_kw=float(raw_zimp.max(initial=0.0) / h))
             caps = self.zone_import_caps_kw.get(zone)
             if caps is not None and n > 0:
                 cap_kw = caps[:n] if len(caps) >= n else np.pad(caps, (0, n - len(caps)), constant_values=caps[-1])
-                cap_kwh = np.where(np.isfinite(cap_kw), cap_kw * h, np.inf)
-                zimp = np.minimum(raw_zimp, cap_kwh)
-                zexp = np.where(cap_kw <= 1e-9, 0.0, raw_zexp)
-                unserved += float(np.maximum(raw_zimp - cap_kwh, 0.0).sum())
-                base_zimp = np.clip(zone_net - zone_ev, 0.0, None)
-                unserved_base += float(np.maximum(base_zimp - cap_kwh, 0.0).sum())
-            else:
-                zimp = raw_zimp
-                zexp = raw_zexp
+                finite_caps = np.isfinite(cap_kw)
+                if finite_caps.any():
+                    cap_kwh = np.where(finite_caps, cap_kw * h, np.inf)
+                    zimp = np.minimum(raw_zimp, cap_kwh)
+                    zexp = np.where(cap_kw <= 1e-9, 0.0, raw_zexp)
+                    tolerance = IMPORT_TOLERANCE_KW * h
+                    excess = np.where(raw_zimp - cap_kwh > tolerance, raw_zimp - cap_kwh, 0.0)
+                    base_zimp = np.clip(zone_net - zone_ev, 0.0, None)
+                    base_excess = np.where(base_zimp - cap_kwh > tolerance, base_zimp - cap_kwh, 0.0)
+                    metrics.import_excess_kwh = float(excess.sum())
+                    metrics.import_excess_hours = np.count_nonzero(excess > 0.0) * h
+                    metrics.import_excess_baseline_kwh = float(base_excess.sum())
+                    metrics.import_excess_fleet_kwh = float(np.maximum(excess - base_excess, 0.0).sum())
+                    unserved += metrics.import_excess_kwh
+                    unserved_base += metrics.import_excess_baseline_kwh
             imp_total += zimp
             exp_total += zexp
             pv += float(zone_pv.sum())
@@ -370,6 +384,7 @@ class CityLearnDriver:
             ev_ch += float(np.clip(zone_ev, 0, None).sum())
             ev_dis += float(np.clip(-zone_ev, 0, None).sum())
             out[f"import_kwh_{zone}"] = float(zimp.sum())
+            out.update(metrics.kpis(zone))
             if zone in self.deficit_zones:
                 d = np.clip(zone_net - zone_ev, 0.0, None)
                 deficit += float(d.sum())

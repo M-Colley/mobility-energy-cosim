@@ -1,0 +1,37 @@
+# Synthetic one-hour comparison. All capacities, loads, fleet and request settings are assumptions.
+name: substation_demo
+seed: 7
+simulation:
+  duration_s: 3600
+  master_step_s: 60
+  decision_period_s: 15
+  start_hour: 12
+network: {grid_number: 4, grid_length_m: 200}
+zones:
+  - {id: west, x_range: [0, 0.5], pv_kwp: 0, pv_scale: 0, load_kw_mean: 4}
+  - {id: east, x_range: [0.5, 1], pv_kwp: 0, pv_scale: 0, load_kw_mean: 12}
+hubs:
+  - {id: home, zone: west, plugs: 2, power_kw: 11}
+  - {id: alternative, zone: east, plugs: 2, power_kw: 11}
+fleet_archetypes:
+  - {id: wav, role: ride_hail, home_zone: west, n_vehicles: 1, initial_soc: 0.24, max_power_kw: 11}
+  - {id: car, role: ride_hail, home_zone: west, n_vehicles: 2, initial_soc: 0.55, max_power_kw: 11}
+demand:
+  ride_period_s: 300
+  ride_min_distance_m: 400
+  background_period_s: 15
+  max_passenger_delay_s: 240
+  write_unfinished: true
+energy:
+  backend: reference
+  timing_owner: mecosim
+  enforce_import_limits: true
+  # Gross import limits in kW. The first window constrains the home depot for 15 minutes.
+  outages:
+    - {zone: west, start_s: 0, end_s: 900, max_import_kw: 4}
+    - {zone: west, start_s: 900, end_s: 7200, max_import_kw: 40}
+    - {zone: east, start_s: 0, end_s: 7200, max_import_kw: 32}
+  citylearn:
+    dataset: citylearn_challenge_2022_phase_all_plus_evs
+    start_time_step: 132
+    buildings_per_zone: 2

@@ -10,10 +10,12 @@ from mecosim.policies.heuristics import GreedyDeficitDispatch, NoDelivery, Oppor
 from mecosim.policies.joint import JointOptimizedDispatch
 from mecosim.policies.optimized import ObjectiveWeights, OptimizedDelivery
 from mecosim.policies.rl import RLDeliveryPolicy
+from mecosim.policies.substation import SubstationCharging
 
 __all__ = [
     "BasePolicy",
     "NoDelivery",
+    "SubstationCharging",
     "GreedyDeficitDispatch",
     "OpportunisticMidJourney",
     "RandomDispatch",
@@ -27,6 +29,7 @@ __all__ = [
 
 POLICIES: dict[str, type] = {
     "no_delivery": NoDelivery,
+    "substation": SubstationCharging,
     "greedy_deficit": GreedyDeficitDispatch,
     "opportunistic_mid_journey": OpportunisticMidJourney,
     "random": RandomDispatch,
