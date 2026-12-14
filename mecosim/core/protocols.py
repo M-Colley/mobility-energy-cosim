@@ -113,6 +113,8 @@ class ZoneState:
 
     ``deficit_kw`` = max(0, load - PV) and ``surplus_kw`` = max(0, PV - load), excluding fleet vehicles.
     ``deficit_forecast_kwh[k]`` is the deficit energy in master step ``step + k``.
+    ``import_headroom_forecast_kw[k]`` is the remaining import capacity for all chargers in that step,
+    after non-fleet load and generation. An unconstrained step has infinite headroom.
     """
 
     id: str
@@ -124,6 +126,12 @@ class ZoneState:
     price_per_kwh: float = 0.0
     outage: bool = False
     max_import_kw: float = float("inf")
+    import_headroom_forecast_kw: tuple[float, ...] = ()
+
+    @property
+    def import_headroom_kw(self) -> float:
+        """Current charging budget before fleet demand (kW)."""
+        return max(0.0, self.max_import_kw - self.deficit_kw + self.surplus_kw)
 
 
 @dataclass

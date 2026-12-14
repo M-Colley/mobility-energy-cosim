@@ -55,6 +55,8 @@ are known before its energy is computed. Energy is counted once: SUMO stations h
 transfer, mecosim writes the resulting SOC back to SUMO's battery device and reports driving consumption to CityLearn.
 Details: [docs/architecture.md](docs/architecture.md), [docs/models.md](docs/models.md).
 
+For fleets facing local electricity network constraints, the [substation example](examples/substation_demo/) compares waiting for capacity at one depot with choosing between two depots. It uses SUMO requests and either CityLearn or synthetic building loads. Both depots have zero solar generation.
+
 ## Quick start
 
 ```bash
@@ -335,7 +337,12 @@ mecosim ukri-report examples/uk_v2x_2030_demo/scenario.yaml --policy optimized -
 
 ## Booked ride charging comparison
 
-The pickup window and battery target are illustrative. A runnable comparison requires booked pickup windows and vehicle compatibility in the dispatch model.
+Run the two policies on the same fleet and requests. The [example](examples/substation_demo/) reports each substation's peak demand, energy above its import limit, driving energy and the outcome of each pickup. The diagram illustrates the decision.
+
+```bash
+python examples/substation_demo/compare.py --out output/reference
+python examples/substation_demo/compare.py --citylearn --out output/citylearn
+```
 
 ![Two charging policies compared on the same fleet and bookings by depot electricity peak and on-time compatible pickups.](docs/img/fleet-charging-policies.png)
 

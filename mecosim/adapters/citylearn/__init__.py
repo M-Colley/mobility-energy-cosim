@@ -82,7 +82,7 @@ def citylearn_driver(
             [z.id for z in zones],
             sim.n_steps + max(1, int(math.ceil(horizon_s / sim.master_step_s))) + 2,
             sim.master_step_s,
-            sim.begin_s,
+            sim.episode_begin_s,
         )
         if spec.energy.outages
         else None

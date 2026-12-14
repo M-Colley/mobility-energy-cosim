@@ -105,7 +105,7 @@ def reference_backend(built: BuiltScenario) -> ReferenceEnergyModel:
     sim = spec.simulation
     caps = (
         zone_import_caps_kw(
-            spec.energy.outages, [z.id for z in spec.zones], sim.n_steps + 2, sim.master_step_s, sim.begin_s
+            spec.energy.outages, [z.id for z in spec.zones], sim.n_steps + 2, sim.master_step_s, sim.episode_begin_s
         )
         if spec.energy.outages
         else {}
@@ -190,7 +190,7 @@ def make_orchestrator(
             connection=conn,
             step_length_s=sim.mobility_step_s,
             output_dir=output_dir,
-            routing_vtype="av_taxi",
+            routing_vtype="av_routing" if sim.isolate_routing else "av_taxi",
             mode=sim.mode,
             state_file=output_dir / "warm_state.sbx" if opts.get("rewind_on_reset") and sim.warmup_s > 0 else None,
             speed_field=_speed_field(built),
@@ -209,6 +209,7 @@ def make_orchestrator(
         "timing_owner": resolve_timing_owner(spec),
         "max_passenger_delay_s": spec.demand.max_passenger_delay_s,
         "energy_transfer": spec.energy.transfer,
+        "enforce_import_limits": spec.energy.enforce_import_limits,
         **opts,
     }
     cfg = OrchestratorConfig(**cfg_kwargs)

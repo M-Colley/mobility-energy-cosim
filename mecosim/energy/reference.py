@@ -19,6 +19,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from mecosim.core.protocols import ChargerTarget, ZoneState
 from mecosim.core.session import battery_energy
+from mecosim.energy.import_metrics import IMPORT_TOLERANCE_KW, ZoneImportMetrics
 
 __all__ = [
     "ZoneProfile",
@@ -157,6 +158,7 @@ class ReferenceEnergyModel:
         self._last_energy: dict[str, float] = dict.fromkeys(self.chargers, 0.0)
         self._carried: set[str] = set()
         self.totals = _Totals()
+        self._zone_import_metrics = {z: ZoneImportMetrics() for z in self.zones}
         self.history: list[dict[str, Any]] = []
         self.provider: Any = None
         self.backend = self
@@ -241,14 +243,16 @@ class ReferenceEnergyModel:
     def zone_state(self, zone_id: str, step: int, horizon: int) -> ZoneState:
         prof = self.zones[zone_id]
         h = self._step_seconds / 3600.0
-        deficits, surpluses = [], []
+        deficits, surpluses, headroom = [], [], []
         any_outage = False
         for k in range(step, step + max(1, horizon)):
             net = prof.at(prof.load_kw, k) - prof.at(prof.pv_kw, k)
             deficits.append(max(0.0, net) * h)
             surpluses.append(max(0.0, -net) * h)
             cap_k = prof.at(prof.max_import_kw, k)
-            if cap_k <= 1e-9 or (math.isfinite(cap_k) and max(0.0, net) > cap_k + 1e-9):
+            finite_cap = math.isfinite(cap_k)
+            headroom.append(max(0.0, cap_k - net) if finite_cap else math.inf)
+            if cap_k <= 1e-9 or (finite_cap and max(0.0, net) > cap_k + 1e-9):
                 any_outage = True
         net0 = prof.at(prof.load_kw, step) - prof.at(prof.pv_kw, step)
         cap0 = prof.at(prof.max_import_kw, step)
@@ -262,12 +266,14 @@ class ReferenceEnergyModel:
             price_per_kwh=prof.at(prof.price_per_kwh, step),
             outage=bool(cap0 <= 1e-9 or any_outage),
             max_import_kw=cap0,
+            import_headroom_forecast_kw=tuple(headroom),
         )
 
     # ----------------------------------------------------------------------------------------- driver API
     def reset(self, provider: Any) -> None:
         self._t = 0
         self.totals = _Totals()
+        self._zone_import_metrics = {z: ZoneImportMetrics() for z in self.zones}
         self.history = []
         for k, soc in self._initial_soc.items():
             self.evs[k].soc = soc
@@ -339,6 +345,18 @@ class ReferenceEnergyModel:
             imp = min(raw_imp, cap_kwh)
             unserved = max(0.0, raw_imp - cap_kwh)
             base_unserved = max(0.0, max(0.0, base_net) - cap_kwh)
+            if unserved <= IMPORT_TOLERANCE_KW * h:
+                unserved = 0.0
+            if base_unserved <= IMPORT_TOLERANCE_KW * h:
+                base_unserved = 0.0
+            metrics = self._zone_import_metrics[zid]
+            metrics.peak_raw_import_kw = max(metrics.peak_raw_import_kw, raw_imp / h)
+            if unserved > 0.0:
+                metrics.import_excess_kwh += unserved
+                metrics.import_excess_hours += h
+                metrics.import_excess_fleet_kwh += max(0.0, unserved - base_unserved)
+            if base_unserved > 0.0:
+                metrics.import_excess_baseline_kwh += base_unserved
             # Islanded microgrid (cap_kw == 0) curtails excess rather than exporting to a failed feeder.
             exp = 0.0 if cap_kw <= 1e-9 else max(0.0, -net)
             carbon = prof.at(prof.carbon_kg_per_kwh, t)
@@ -384,7 +402,7 @@ class ReferenceEnergyModel:
     def kpis(self) -> dict[str, float]:
         tot = self.totals
         cap = sum(ev.capacity_kwh for ev in self.evs.values())
-        return {
+        out = {
             "grid_import_kwh": tot.import_kwh,
             "grid_export_kwh": tot.export_kwh,
             "peak_import_kw": tot.peak_import_kw,
@@ -401,6 +419,9 @@ class ReferenceEnergyModel:
             "equivalent_full_cycles": tot.battery_throughput_kwh / (2.0 * cap) if cap > 0 else 0.0,
             **{f"import_kwh_{z}": v for z, v in tot.per_zone_import_kwh.items()},
         }
+        for z, metrics in self._zone_import_metrics.items():
+            out.update(metrics.kpis(z))
+        return out
 
 
 def as_array(values: ArrayLike) -> NDArray[np.float64]:

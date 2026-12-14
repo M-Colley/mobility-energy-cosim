@@ -11,7 +11,7 @@ from collections.abc import Iterable
 
 import numpy as np
 
-from mecosim.core.entities import Hub, VehicleState
+from mecosim.core.entities import Hub, RideRequest, VehicleState
 from mecosim.core.protocols import Command, DispatchTaxi, EnergyStop, FleetObservation, PolicyContext
 
 __all__ = ["BasePolicy"]
@@ -110,6 +110,10 @@ class BasePolicy:
         return best
 
     # ------------------------------------------------------------------------------------------------ rules
+    def can_serve(self, vehicle: VehicleState, request: RideRequest) -> bool:
+        """Whether an otherwise available vehicle is compatible with a request."""
+        return True
+
     def dispatch_passengers(self, obs: FleetObservation, busy: set[str]) -> list[Command]:
         """Oldest request first; nearest idle vehicle by travel time (greedy)."""
         cmds: list[Command] = []
@@ -117,6 +121,9 @@ class BasePolicy:
             cands = self.available(obs, busy, self.min_service_soc)
             if not cands:
                 break
+            cands = [v for v in cands if self.can_serve(v, req)]
+            if not cands:
+                continue
             best = min(cands, key=lambda v: self.travel_time(v.edge_id, req.from_edge))
             if not math.isfinite(self.travel_time(best.edge_id, req.from_edge)):
                 continue
