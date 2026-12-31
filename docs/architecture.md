@@ -114,10 +114,7 @@ is not implemented in meso either (warning): an energy stop then ends at its pla
 earlier. Some SUMO builds remove fleet taxis in meso mode ("Vehicle 'av1' is not known"); the federate raises
 `FleetVehicleLostError` when a fleet vehicle disappears. Meso tests are marked xfail on such builds.
 
-**Where SUMO-side time goes** (cProfile of the two-zone demo, 1800 s, reference energy): 0.53 s of 0.57 s spent in
-`advance` is `simulation_step` inside SUMO. All TraCI getters of the observation (about 18 microseconds per vehicle) and the
-per-step event queries add up to roughly 0.04 s per episode. TraCI subscriptions would save less than 0.1 ms per
-step, and `simulationStep(until)` cannot detect events inside the jump, so neither is implemented.
+**SUMO stepping.** The federate advances one SUMO step at a time to capture events inside each energy interval. In single-client TraCI processes that mecosim starts, a simulation subscription returns time, stop ends, stop starts, person arrivals and teleport counts with each step. The federate renews this subscription after a reload. It polls the same fields when the server rejects the subscription or returns incomplete results. Libsumo, shared servers and multi-client runs keep polling.
 
 ## Protocols (extension points)
 
