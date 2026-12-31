@@ -109,6 +109,7 @@ class SumoFederate:
         self._warm_state = False
         self._warm_time = 0.0
         self._speed_field = None
+        self._step_vars: tuple[int, ...] = ()
 
     # ------------------------------------------------------------------------------------------- lifecycle
     @property
@@ -132,9 +133,30 @@ class SumoFederate:
             self.conn.api, probe_station=probe_station, exceptions=self.conn.exceptions
         )
         self._t_start = self.time_s
-        self._init_stations()
+        self._init_episode()
 
-    def _init_stations(self) -> None:
+    def _init_episode(self) -> None:
+        # TraCI load clears subscriptions. Other clients can own simulation subscriptions too.
+        self._step_vars = ()
+        conn = self.conn
+        if conn and conn.backend == "traci" and conn.owns_process and self.config.connection.num_clients == 1:
+            from traci.exceptions import TraCIException
+
+            tc = conn.constants
+            variables = (
+                tc.VAR_TIME,
+                tc.VAR_STOP_ENDING_VEHICLES_IDS,
+                tc.VAR_STOP_STARTING_VEHICLES_IDS,
+                tc.VAR_ARRIVED_PERSONS_IDS,
+                tc.VAR_TELEPORT_STARTING_VEHICLES_NUMBER,
+            )
+            try:
+                conn.api.simulation.subscribe(variables)
+            except TraCIException:
+                pass  # Older servers may reject a variable. Keep polling in that case.
+            else:
+                self._step_vars = variables
+
         self._station_meta.clear()
         self._active_native_v2g.clear()
         if self.config.speed_field is not None:
@@ -198,7 +220,7 @@ class SumoFederate:
         self._native_discharged_wh.clear()
         self._fleet_seen.clear()
         self._known_reservations.clear()
-        self._init_stations()
+        self._init_episode()
 
     # ------------------------------------------------------------------------------------------- stepping
     def _refresh_ids(self) -> set[str]:
@@ -218,19 +240,30 @@ class SumoFederate:
         events: list[MobilityEvent] = list(self._pending_events)
         self._pending_events.clear()
         eps = 1e-6
-        while self.time_s < until_s - eps:
+        t = self.time_s
+        while t < until_s - eps:
             if self._speed_field is not None:
-                self._speed_field.apply(api, self.time_s)
+                self._speed_field.apply(api, t)
             api.simulationStep()
-            t = self.time_s
+            values = api.simulation.getSubscriptionResults() if self._step_vars else None
+            if values and all(key in values for key in self._step_vars):
+                t, ended, started, arrived, teleports = (values[key] for key in self._step_vars)
+            else:
+                t = self.time_s
+                values = None
             events.extend(self._enforce_scheduled_ends(t))
-            for vid in api.simulation.getStopEndingVehiclesIDList():
+            if values is None:
+                ended = api.simulation.getStopEndingVehiclesIDList()
+                started = api.simulation.getStopStartingVehiclesIDList()
+                arrived = api.simulation.getArrivedPersonIDList()
+                teleports = api.simulation.getStartingTeleportNumber()
+            for vid in ended:
                 if vid in self.fleet:
                     place = self._current_stop.pop(vid, "")
                     events.append(
                         MobilityEvent("stop_end", t, vid, place, soc=self._soc(vid), odometer_km=self._odometer(vid))
                     )
-            for vid in api.simulation.getStopStartingVehiclesIDList():
+            for vid in started:
                 if vid in self.fleet:
                     stops = api.vehicle.getStops(vid, 1)
                     place = stops[0].stoppingPlaceID if stops else ""
@@ -246,10 +279,10 @@ class SumoFederate:
                             persons=tuple(api.vehicle.getPersonIDList(vid)),
                         )
                     )
-            for pid in api.simulation.getArrivedPersonIDList():
+            for pid in arrived:
                 self.arrived_persons.append((t, pid))
                 events.append(MobilityEvent("person_arrived", t, persons=(pid,)))
-            self.teleports += int(api.simulation.getStartingTeleportNumber())
+            self.teleports += int(teleports)
             if stop_on_event and (events or self._new_requests()):
                 break
         if self._meso:
